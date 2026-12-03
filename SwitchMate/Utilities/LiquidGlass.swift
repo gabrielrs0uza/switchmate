@@ -30,9 +30,6 @@ private func privateGlassInit(explicit variant: PrivateGlassStorage) -> Glass
 @_weakLinked @_silgen_name("$s7SwiftUI6_GlassV7widgetsACvgZ") private func glassWidgets() -> PrivateGlassStorage
 @_weakLinked @_silgen_name("$s7SwiftUI6_GlassV11focusBorderACvgZ") private func glassFocusBorder() -> PrivateGlassStorage
 @_weakLinked @_silgen_name("$s7SwiftUI6_GlassV14VariantOptionsV21forceActiveAppearanceAEvgZ") private func glassForceActiveAppearanceOption() -> PrivateGlassStorage
-@_weakLinked @_silgen_name("$s7SwiftUI6_GlassV14VariantOptionsV22disableOuterRefractionAEvgZ") private func glassDisableOuterRefractionOption() -> PrivateGlassStorage
-@_weakLinked @_silgen_name("$s7SwiftUI6_GlassV14VariantOptionsV16disableEdgeBleedAEvgZ") private func glassDisableEdgeBleedOption() -> PrivateGlassStorage
-@_weakLinked @_silgen_name("$s7SwiftUI6_GlassV14VariantOptionsV12forceSubduedAEvgZ") private func glassForceSubduedOption() -> PrivateGlassStorage
 
 @available(macOS 26.0, *)
 enum LiquidGlass {
@@ -163,15 +160,24 @@ enum LiquidGlass {
     /// Bits that turn the lens off. `forceSubdued` does the visible work (measured on macOS 27: it
     /// drops the bent edges and the bright rim, leaving soft frosted glass); the two edge options
     /// barely change a pixel alone but keep the edge flat where the subdued look still bends it.
+    /// Resolved dynamically via `dlsym` so Xcode 26 SDKs (which don't declare these macOS 27
+    /// symbols in their TBD) still link cleanly while macOS 27 resolves them at runtime.
     private static let refractionOffBits: UInt64 = [
-        variantOptionBit(forceSubduedSymbol, glassForceSubduedOption),
-        variantOptionBit(disableOuterRefractionSymbol, glassDisableOuterRefractionOption),
-        variantOptionBit(disableEdgeBleedSymbol, glassDisableEdgeBleedOption),
+        dynamicVariantOptionBit(forceSubduedSymbol),
+        dynamicVariantOptionBit(disableOuterRefractionSymbol),
+        dynamicVariantOptionBit(disableEdgeBleedSymbol),
     ].compactMap { $0 }.reduce(0, |)
 
     /// Whether the Refraction setting can change the glass on this system.
     static var supportsRefractionControl: Bool {
         usesModernPipeline && variantOptionsLayout != nil && refractionOffBits != 0
+    }
+
+    private static func dynamicVariantOptionBit(_ symbol: String) -> UInt64? {
+        guard let ptr = dlsym(dlopen(nil, RTLD_NOW), symbol) else { return nil }
+        let getter = unsafeBitCast(ptr, to: (@convention(thin) () -> PrivateGlassStorage).self)
+        let bit = withUnsafeBytes(of: getter()) { $0.load(as: UInt64.self) }
+        return bit.nonzeroBitCount == 1 ? bit : nil
     }
 
     private static func variantOptionBit(_ symbol: String, _ getter: () -> PrivateGlassStorage) -> UInt64? {
