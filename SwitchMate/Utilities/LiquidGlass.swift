@@ -1,3 +1,4 @@
+import QuartzCore
 import SwiftUI
 
 // Oversized on purpose: the OS getters write the runtime type's full size into this buffer, so it must never shrink below it.
@@ -175,7 +176,10 @@ enum LiquidGlass {
 
     private static func dynamicVariantOptionBit(_ symbol: String) -> UInt64? {
         guard let ptr = dlsym(dlopen(nil, RTLD_NOW), symbol) else { return nil }
-        let getter = unsafeBitCast(ptr, to: (@convention(thin) () -> PrivateGlassStorage).self)
+        // Use a 128-byte C struct (`CATransform3D`) with `@convention(c)` so both arm64 (`x8`)
+        // and x86_64 (`rdi`) pass an indirect return buffer matching Swift's resilient getter ABI
+        // without hitting Swift 6.4 Release WMO's `@convention(thin)` IRGen crash.
+        let getter = unsafeBitCast(ptr, to: (@convention(c) () -> CATransform3D).self)
         let bit = withUnsafeBytes(of: getter()) { $0.load(as: UInt64.self) }
         return bit.nonzeroBitCount == 1 ? bit : nil
     }
