@@ -1,0 +1,64 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Extract version from tag
+        id: meta
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          BUILD_NUM="${{ github.run_number }}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build=$BUILD_NUM" >> "$GITHUB_OUTPUT"
+
+      - name: Build DMG and sign Sparkle appcast
+        env:
+          SPARKLE_ED25519_PRIVATE_KEY: ${{ secrets.SPARKLE_ED25519_PRIVATE_KEY }}
+        run: |
+          chmod +x scripts/build-release.sh
+          ./scripts/build-release.sh "${{ steps.meta.outputs.version }}" "${{ steps.meta.outputs.build }}"
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          DMG="dist/SwitchMate-${{ steps.meta.outputs.version }}.dmg"
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" "$DMG" --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" "$DMG" \
+              --title "SwitchMate ${{ steps.meta.outputs.version }}" \
+              --generate-notes
+          fi
+
+      - name: Commit updated appcast.xml to main
+        env:
+          SPARKLE_ED25519_PRIVATE_KEY: ${{ secrets.SPARKLE_ED25519_PRIVATE_KEY }}
+        run: |
+          if [ -n "${SPARKLE_ED25519_PRIVATE_KEY:-}" ]; then
+            TMP_APPCAST="$(mktemp)"
+            cp appcast.xml "$TMP_APPCAST"
+            git checkout -- appcast.xml
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git fetch origin main
+            git checkout -B main origin/main
+            mv "$TMP_APPCAST" appcast.xml
+            xmllint --noout appcast.xml
+            git add appcast.xml
+            git diff --cached --quiet || git commit -m "chore(release): update appcast.xml for v${{ steps.meta.outputs.version }}"
+            git push origin main
+          fi

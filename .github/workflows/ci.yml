@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lint Xcode project and Info.plist
+        run: plutil -lint SwitchMate.xcodeproj/project.pbxproj SwitchMate/Info.plist
+
+      - name: Resolve Swift packages
+        run: xcodebuild -resolvePackageDependencies -project SwitchMate.xcodeproj -scheme SwitchMate
+
+      - name: Run Debug tests
+        run: |
+          xcodebuild test \
+            -project SwitchMate.xcodeproj \
+            -scheme SwitchMate \
+            -configuration Debug \
+            -destination 'platform=macOS' \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
+
+      - name: Build Release
+        run: |
+          xcodebuild build \
+            -project SwitchMate.xcodeproj \
+            -scheme SwitchMate \
+            -configuration Release \
+            -destination 'platform=macOS' \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE dictionary SYSTEM "file://localhost/System/Library/DTDs/sdef.dtd">
+<dictionary title="SwitchMate Terminology">
+
+    <suite name="Standard Suite" code="????" description="Common commands for all applications.">
+        <command name="quit" code="aevtquit" description="Quit the application.">
+            <cocoa class="NSQuitCommand"/>
+        </command>
+    </suite>
+
+    <suite name="SwitchMate Suite" code="DKDR" description="Commands for controlling SwitchMate.">
+
+        <command name="show switcher" code="DKDRshsw" description="Show the window switcher. It stays open until a window is picked or it is dismissed.">
+            <cocoa class="ShowSwitcherCommand"/>
+            <result type="text" description="Success or error message."/>
+        </command>
+
+        <command name="get help" code="DKDRhlpc" description="List the available commands.">
+            <cocoa class="GetHelpCommand"/>
+            <result type="text" description="Help text listing the available commands."/>
+        </command>
+
+    </suite>
+
+</dictionary>
