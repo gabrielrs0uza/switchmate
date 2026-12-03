@@ -6,10 +6,10 @@
         <description>SwitchMate automatic updates feed</description>
         <language>en</language>
         <item>
-            <title>Version 0.1.0</title>
-            <pubDate>Thu, 03 Dec 2026 20:20:34 +0000</pubDate>
-            <sparkle:version>1</sparkle:version>
-            <sparkle:shortVersionString>0.1.0</sparkle:shortVersionString>
+            <title>Version 0.1.1</title>
+            <pubDate>Thu, 03 Dec 2026 21:28:39 +0000</pubDate>
+            <sparkle:version>2</sparkle:version>
+            <sparkle:shortVersionString>0.1.1</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <description><![CDATA[
 <!DOCTYPE html>
@@ -49,35 +49,22 @@
 </style>
 </head>
 <body>
-<h2>SwitchMate v0.1.0</h2>
-<p>First public release of <strong>SwitchMate</strong> — a fast, focused window switcher for macOS with live previews, three layouts, smart search and app launching, Spaces &amp; Mission Control handoff, three-finger trackpad gestures with haptics, configurable mouse triggers, and a full CLI.</p>
-<h3>Highlights</h3>
+<h2>SwitchMate v0.1.1</h2>
+<p>Quality-of-life improvements for trackpad gestures, multi-monitor selection, and Xcode 26 compatibility.</p>
+<h3>What's New</h3>
 <ul>
-<li><strong>Three Switcher Layouts</strong> — Choose between <strong>Thumbnails</strong> (live or static window previews), <strong>Compact List</strong>, and <strong>App Icons</strong> in <strong>Settings → Switcher</strong>. Compact List and App Icons work without Screen Recording permission.</li>
-<li><strong>Session-Aware Interaction Styles</strong> — Pick <strong>Classic Keyboard</strong>, <strong>Hybrid</strong> (fast hold-and-release <code>⌥ Tab</code>, while trackpad swipe or mouse toggle stays open with Search), or <strong>Stay Open &amp; Search</strong> in one click, or tune every trigger independently.</li>
-<li><strong>Smart Search &amp; Installed App Launcher</strong> — Hidden during quick hold-and-release (press <code>/</code> anytime to open Search and keep the switcher open) and automatically focused when staying open. Filter open windows or launch installed apps that aren't open yet, ranked by fuzzy match and launch frequency.</li>
-<li><strong>Spaces &amp; Mission Control Handoff</strong> — Floating top bar with an <strong>All Spaces / Current Space</strong> pill and a <strong>Mission Control</strong> button (also <code>⌘↑</code> or a second quick three-finger swipe up while open). Includes multi-monitor-safe Space detection, smart <strong>Desktop</strong> / <strong>Full Screen</strong> badges, and a clean empty-Desktop state.</li>
-<li><strong>Trackpad Gestures &amp; Haptics</strong> — Open with a 3- or 4-finger swipe (up or sideways), slide to choose, swipe down with 3 fingers to dismiss without switching, and choose whether lifting fingers switches or keeps the panel open. Includes <strong>Light</strong>, <strong>Medium</strong>, and <strong>Strong</strong> Force Touch haptic feedback.</li>
-<li><strong>One-Button Mouse &amp; MX Master Toggle</strong> — Bind <strong>Middle</strong>, <strong>Back (4)</strong>, or <strong>Forward (5)</strong> directly in <strong>Settings → Trackpad &amp; Mouse</strong> with no third-party software, or assign a dedicated <strong>Stay-Open Toggle Shortcut</strong> in Logi Options+, Razer, or Stream Deck while keeping <code>⌥ Tab</code> fast.</li>
-<li><strong>Visual 5-Tab Settings &amp; Useful Menu Bar</strong> — Redesigned <strong>Switcher</strong>, <strong>Appearance</strong>, <strong>Keyboard</strong>, <strong>Trackpad &amp; Mouse</strong>, and <strong>General</strong> tabs with live Appearance preview, instant settings search, Liquid Glass &amp; frosted material controls, <strong>Dim unselected windows</strong>, and quick toggles in the menu bar.</li>
-<li><strong>Built-In CLI &amp; Sparkle 2 Updates</strong> — Control all 74 settings and presets from the terminal via <code>switchmate</code> (with <code>--json</code> output and live reload), plus Ed25519-signed automatic updates with native Light/Dark release notes.</li>
+<li><strong>Smart 3-Finger Slide-to-Select in Stay Open Mode</strong> — A quick 3-finger flick up still keeps SwitchMate open for mouse hover, search, and Mission Control, while sliding 3 fingers left/right onto a window and lifting now immediately switches to it (and works even when SwitchMate was already open!). Swiping down with 3 fingers mid-slide still cancels cleanly.</li>
+<li><strong>Smarter Initial Card Selection</strong> — *Start on the second window* now only skips the first card when that card actually belongs to the currently active app (fixing multi-monitor openings where the first card on the other display is a different app). Stay-Open trackpad swipes also start cleanly at the first card on the left.</li>
 </ul>
-<h3>Installation</h3>
+<h3>Fixes</h3>
 <ul>
-<li><strong>Homebrew (recommended):</strong> <code>brew install --cask gabrielrs0uza/tap/switchmate</code></li>
-<li><strong>One-line installer:</strong> <code>curl -fsSL https://raw.githubusercontent.com/gabrielrs0uza/switchmate/main/scripts/install.sh | bash</code></li>
-<li><strong>Manual DMG:</strong> Download <code>SwitchMate-0.1.0.dmg</code>, drag <strong>SwitchMate</strong> to <code>/Applications</code>, and if Gatekeeper prompts on this ad-hoc signed build, run <code>xattr -dr com.apple.quarantine /Applications/SwitchMate.app</code>.</li>
-</ul>
-<h3>Requirements</h3>
-<ul>
-<li>macOS 13.0 or later (macOS 14.5+ recommended; Liquid Glass requires macOS 26+).</li>
-<li><strong>Accessibility</strong> permission to list and switch windows; <strong>Screen Recording</strong> is optional (only needed for Thumbnails).</li>
+<li><strong>Xcode 26 &amp; Release Build Compatibility</strong> — Resolved macOS 27 Liquid Glass <code>VariantOptions</code> symbols dynamically via <code>dlsym</code> (and avoided a Swift 6.4 Release WMO IRGen issue), ensuring clean builds and green CI on both Xcode 26 and Xcode 27.</li>
 </ul>
 </body>
 </html>
 ]]></description>
-            <sparkle:fullReleaseNotesLink>https://github.com/gabrielrs0uza/switchmate/releases/tag/v0.1.0</sparkle:fullReleaseNotesLink>
-            <enclosure url="https://github.com/gabrielrs0uza/switchmate/releases/download/v0.1.0/SwitchMate-0.1.0.dmg" length="7714595" type="application/octet-stream" sparkle:edSignature="mpv5Hegm6AX5kZAe2i3YbVENshL6x8jKQoP4o5btIGqt9gqsNkpbNoQ5VHSyX9I0ZUJtWjGaepvBnIFIjK86BA==" />
+            <sparkle:fullReleaseNotesLink>https://github.com/gabrielrs0uza/switchmate/releases/tag/v0.1.1</sparkle:fullReleaseNotesLink>
+            <enclosure url="https://github.com/gabrielrs0uza/switchmate/releases/download/v0.1.1/SwitchMate-0.1.1.dmg" length="7718028" type="application/octet-stream" sparkle:edSignature="Krf45Mjr0F9WfN0XDAL072+97sLrfy52YBlkI7ILEQ5pR7c8tCyUyfNKLwdCqGXnJjRfDnl+jttkktAXPc7vDQ==" />
         </item>
     </channel>
 </rss>

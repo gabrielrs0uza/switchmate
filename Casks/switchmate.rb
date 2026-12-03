@@ -1,6 +1,6 @@
 cask "switchmate" do
-  version "0.1.0"
-  sha256 "54c31dc77412d19e889c7fabb2e4a153ad558e06e550a4666de5ab39e8305e32"
+  version "0.1.1"
+  sha256 "3359a512f7e1b9d96d639c5e1bf08e3984f14b5e74bcf55b57f4527737c85bcb"
 
   url "https://github.com/gabrielrs0uza/switchmate/releases/download/v#{version}/SwitchMate-#{version}.dmg"
   name "SwitchMate"
