@@ -6,10 +6,10 @@
         <description>SwitchMate automatic updates feed</description>
         <language>en</language>
         <item>
-            <title>Version 0.1.1</title>
-            <pubDate>Thu, 03 Dec 2026 21:28:39 +0000</pubDate>
-            <sparkle:version>2</sparkle:version>
-            <sparkle:shortVersionString>0.1.1</sparkle:shortVersionString>
+            <title>Version 0.1.2</title>
+            <pubDate>Thu, 03 Dec 2026 23:47:39 +0000</pubDate>
+            <sparkle:version>3</sparkle:version>
+            <sparkle:shortVersionString>0.1.2</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <description><![CDATA[
 <!DOCTYPE html>
@@ -49,22 +49,20 @@
 </style>
 </head>
 <body>
-<h2>SwitchMate v0.1.1</h2>
-<p>Quality-of-life improvements for trackpad gestures, multi-monitor selection, and Xcode 26 compatibility.</p>
-<h3>What's New</h3>
-<ul>
-<li><strong>Smart 3-Finger Slide-to-Select in Stay Open Mode</strong> — A quick 3-finger flick up still keeps SwitchMate open for mouse hover, search, and Mission Control, while sliding 3 fingers left/right onto a window and lifting now immediately switches to it (and works even when SwitchMate was already open!). Swiping down with 3 fingers mid-slide still cancels cleanly.</li>
-<li><strong>Smarter Initial Card Selection</strong> — *Start on the second window* now only skips the first card when that card actually belongs to the currently active app (fixing multi-monitor openings where the first card on the other display is a different app). Stay-Open trackpad swipes also start cleanly at the first card on the left.</li>
-</ul>
+<h2>SwitchMate v0.1.2</h2>
+<p>Cleaner, more reliable window activation that eliminates unresponsive browser tabs and aligns switching behavior with native macOS <code>⌘+Tab</code>.</p>
 <h3>Fixes</h3>
 <ul>
-<li><strong>Xcode 26 &amp; Release Build Compatibility</strong> — Resolved macOS 27 Liquid Glass <code>VariantOptions</code> symbols dynamically via <code>dlsym</code> (and avoided a Swift 6.4 Release WMO IRGen issue), ensuring clean builds and green CI on both Xcode 26 and Xcode 27.</li>
+<li><strong>Reliable Window Focus (Fixes Unresponsive Tabs in Ardia &amp; Chromium/Hermes Browsers)</strong> — Removed private SkyLight synthetic-click injection (<code>SLPSPostEventRecordTo</code>) that could leave browser tab click handling stalled for several seconds after switching windows.</li>
+<li><strong>Native Single-Window App Activation</strong> — Switching to an inactive single-window app on the current Space now uses standard AppKit activation (<code>NSRunningApplication.activate</code>), while multi-window and cross-Space switches continue targeting only the chosen window.</li>
+<li><strong>Correct Accessibility Main-Window Attribute</strong> — Fixed window activation to set <code>kAXMainAttribute</code> (instead of the app-level <code>kAXMainWindowAttribute</code>), ensuring the target window is reliably promoted as main and key.</li>
+<li><strong>Clean Switcher Dismissal Before Focus Transfer</strong> — Dismisses the SwitchMate panel before activating the target window so the switcher never competes with the destination app for key-window focus.</li>
 </ul>
 </body>
 </html>
 ]]></description>
-            <sparkle:fullReleaseNotesLink>https://github.com/gabrielrs0uza/switchmate/releases/tag/v0.1.1</sparkle:fullReleaseNotesLink>
-            <enclosure url="https://github.com/gabrielrs0uza/switchmate/releases/download/v0.1.1/SwitchMate-0.1.1.dmg" length="7718028" type="application/octet-stream" sparkle:edSignature="Krf45Mjr0F9WfN0XDAL072+97sLrfy52YBlkI7ILEQ5pR7c8tCyUyfNKLwdCqGXnJjRfDnl+jttkktAXPc7vDQ==" />
+            <sparkle:fullReleaseNotesLink>https://github.com/gabrielrs0uza/switchmate/releases/tag/v0.1.2</sparkle:fullReleaseNotesLink>
+            <enclosure url="https://github.com/gabrielrs0uza/switchmate/releases/download/v0.1.2/SwitchMate-0.1.2.dmg" length="7719267" type="application/octet-stream" sparkle:edSignature="ntruC9QfHXVyyECg/9xXUV6fbXFyzju89lnfQR/OvJS64c2YS1EH0BWNUTPklyw/BmclpgrqYnE4irimSlS+Ag==" />
         </item>
     </channel>
 </rss>
