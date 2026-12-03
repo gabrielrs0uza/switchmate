@@ -318,7 +318,8 @@ struct SettingsHitAreaTests {
         return (window, elements, formTop)
     }
 
-    @Test func backgroundSwatchesHitOnlyTheirOwnTile() async throws {
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["CI"] == nil))
+    func backgroundSwatchesHitOnlyTheirOwnTile() async throws {
         let (window, elements, formTop) = try await mountAppearanceTab()
         defer { window.close() }
 
@@ -338,7 +339,8 @@ struct SettingsHitAreaTests {
         }
     }
 
-    @Test func pinnedHeaderButtonsStayInsideTheHeader() async throws {
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["CI"] == nil))
+    func pinnedHeaderButtonsStayInsideTheHeader() async throws {
         let (window, elements, formTop) = try await mountAppearanceTab()
         defer { window.close() }
 

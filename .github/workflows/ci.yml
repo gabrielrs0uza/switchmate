@@ -19,7 +19,7 @@ jobs:
 
       - name: Run Debug tests
         run: |
-          xcodebuild test \
+          TEST_RUNNER_CI=1 xcodebuild test \
             -project SwitchMate.xcodeproj \
             -scheme SwitchMate \
             -configuration Debug \

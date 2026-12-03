@@ -312,6 +312,8 @@ struct SwitcherHapticsManagerTests {
         haptics.switcherDidPresent()
         #expect(probe.patterns == [.generic])
 
+        try await waitForPatterns(probe, count: 2)
+        // Keep waiting a full settle so a stray extra pulse would still be caught.
         try await Task.sleep(for: settle)
         #expect(probe.patterns == [.generic, .generic])
     }
@@ -324,6 +326,8 @@ struct SwitcherHapticsManagerTests {
         haptics.switcherDidPresent()
         haptics.selectionDidStep(from: windowA, to: windowB)
 
+        try await waitForPatterns(probe, count: 3)
+        // Keep waiting a full settle so an uncancelled second half would still be caught.
         try await Task.sleep(for: settle)
         // First halves of both pulses, then one second half.
         #expect(probe.patterns.count == 3)
