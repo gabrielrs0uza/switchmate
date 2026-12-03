@@ -272,8 +272,8 @@ struct WindowPreviewHoverContainer: View {
                 window,
                 screenIdentifier: .some(currentScreen.uniqueIdentifier())
             )
-            window.bringToFront()
             onWindowTap?()
+            window.bringToFront()
         }
     }
 

@@ -37,15 +37,15 @@ struct WindowPreviewInteractionModifier: ViewModifier {
         }
 
         if windowInfo.isWindowlessApp {
-            WindowUtil.selectWindowlessApp(windowInfo.app)
             onTap?()
+            WindowUtil.selectWindowlessApp(windowInfo.app)
         } else if windowInfo.isMinimized {
             handleWindowAction(.minimize)
         } else if windowInfo.isHidden {
             handleWindowAction(.hide)
         } else {
-            windowInfo.bringToFront()
             onTap?()
+            windowInfo.bringToFront()
         }
     }
 }

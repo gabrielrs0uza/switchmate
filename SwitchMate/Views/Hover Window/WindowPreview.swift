@@ -573,8 +573,8 @@ struct WindowPreview: View, Equatable {
         } else if windowInfo.isHidden {
             handleWindowAction(.hide)
         } else {
-            windowInfo.bringToFront()
             onTap?()
+            windowInfo.bringToFront()
         }
     }
 }

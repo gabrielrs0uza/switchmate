@@ -450,11 +450,26 @@ extension WindowInfo {
         }
 
         let wasOwnerActive = ownerApp.isActive
+        let isOwnerSameAsApp = ownerApp.processIdentifier == app.processIdentifier
+        let cachedWindowCount = WindowUtil.cachedWindowCount(for: ownerApp.processIdentifier)
+        let windowSpaces = Set(id.cgsSpaces().map { Int($0) })
+        let isOnActiveSpace = windowSpaces.isEmpty || !windowSpaces.isDisjoint(with: currentActiveSpaceIDs())
 
-        var psn = ProcessSerialNumber()
-        _ = GetProcessForPID(ownerApp.processIdentifier, &psn)
-        _ = _SLPSSetFrontProcessWithOptions(&psn, UInt32(id), SLPSMode.userGenerated.rawValue)
-        WindowUtil.makeKeyWindow(&psn, windowID: id)
+        let strategy = WindowActivationStrategy.resolve(
+            wasOwnerActive: wasOwnerActive,
+            isOwnerSameAsApp: isOwnerSameAsApp,
+            cachedWindowCount: cachedWindowCount,
+            isOnActiveSpace: isOnActiveSpace
+        )
+
+        switch strategy {
+        case .standardAppActivation:
+            ownerApp.activate(options: [.activateIgnoringOtherApps])
+        case .targetedWindowActivation:
+            var psn = ProcessSerialNumber()
+            _ = GetProcessForPID(ownerApp.processIdentifier, &psn)
+            _ = _SLPSSetFrontProcessWithOptions(&psn, UInt32(id), SLPSMode.userGenerated.rawValue)
+        }
 
         let window = self
         WindowInfo.axRaiseQueue.async {
@@ -464,14 +479,20 @@ extension WindowInfo {
             func attemptActivation() -> Bool {
                 do {
                     if retryCount > 0 {
-                        var psn = ProcessSerialNumber()
-                        _ = GetProcessForPID(window.ownerApp.processIdentifier, &psn)
-                        _ = _SLPSSetFrontProcessWithOptions(&psn, UInt32(window.id), SLPSMode.userGenerated.rawValue)
-                        WindowUtil.makeKeyWindow(&psn, windowID: window.id)
+                        switch strategy {
+                        case .standardAppActivation:
+                            DispatchQueue.main.async {
+                                window.ownerApp.activate(options: [.activateIgnoringOtherApps])
+                            }
+                        case .targetedWindowActivation:
+                            var psn = ProcessSerialNumber()
+                            _ = GetProcessForPID(window.ownerApp.processIdentifier, &psn)
+                            _ = _SLPSSetFrontProcessWithOptions(&psn, UInt32(window.id), SLPSMode.userGenerated.rawValue)
+                        }
                     }
 
                     try window.axElement.performAction(kAXRaiseAction)
-                    try window.axElement.setAttribute(kAXMainWindowAttribute, true)
+                    try window.axElement.setAttribute(kAXMainAttribute, true)
 
                     return true
                 } catch {
@@ -553,5 +574,28 @@ extension WindowInfo {
             app.terminate()
         }
         WindowUtil.purgeAppCache(with: app.processIdentifier)
+    }
+}
+
+enum WindowActivationStrategy: Equatable {
+    /// Standard AppKit activation (matching Cmd+Tab / Mission Control).
+    /// Used when activating an inactive single-window app on the active Space so we don't rely on
+    /// private SkyLight synthetic-click injection or partial-window activation flags.
+    case standardAppActivation
+    /// Targeted single-window front-process activation without synthetic click injection.
+    /// Used when an app has multiple windows, is already active, is backed by a separate owner
+    /// process (e.g. Chrome PWA shims), or the target window lives on another Space.
+    case targetedWindowActivation
+
+    static func resolve(
+        wasOwnerActive: Bool,
+        isOwnerSameAsApp: Bool,
+        cachedWindowCount: Int,
+        isOnActiveSpace: Bool
+    ) -> Self {
+        if !wasOwnerActive, isOwnerSameAsApp, cachedWindowCount <= 1, isOnActiveSpace {
+            return .standardAppActivation
+        }
+        return .targetedWindowActivation
     }
 }

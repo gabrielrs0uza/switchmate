@@ -299,16 +299,17 @@ private class WindowSwitchingCoordinator {
 
         // If modifier was released during initialization, immediately select and exit
         if shouldSelectImmediately {
-            if let selectedWindow = coordinator.getCurrentWindow() {
+            let selectedWindow = coordinator.getCurrentWindow()
+            coordinator.deactivateKeybindSession()
+            previewCoordinator.hideWindow()
+            shouldSelectImmediately = false
+            if let selectedWindow {
                 selectedWindow.bringToFront()
                 selectedWindow.warpMouseToCenterIfNeeded()
                 if selectedWindow.isWindowlessApp, Defaults[.openNewWindowForWindowlessApps] {
                     WindowUtil.activateAndOpenNewWindow(app: selectedWindow.app)
                 }
             }
-            coordinator.deactivateKeybindSession()
-            previewCoordinator.hideWindow()
-            shouldSelectImmediately = false
             return
         }
 
@@ -1141,12 +1142,12 @@ class KeybindHelper {
                 self.previewCoordinator.selectAndBringToFrontCurrentWindow()
                 self.windowSwitchingCoordinator.cancelSwitching(previewCoordinator: self.previewCoordinator)
             } else if let selectedWindow = self.windowSwitchingCoordinator.selectCurrentWindow(previewCoordinator: self.previewCoordinator) {
+                self.previewCoordinator.hideWindow()
                 selectedWindow.bringToFront()
                 selectedWindow.warpMouseToCenterIfNeeded()
                 if selectedWindow.isWindowlessApp, Defaults[.openNewWindowForWindowlessApps] {
                     WindowUtil.activateAndOpenNewWindow(app: selectedWindow.app)
                 }
-                self.previewCoordinator.hideWindow()
             }
         }
     }
@@ -1619,12 +1620,12 @@ class KeybindHelper {
             }
 
             if let selectedWindow = self.windowSwitchingCoordinator.selectCurrentWindow(previewCoordinator: self.previewCoordinator) {
+                self.previewCoordinator.hideWindow()
                 selectedWindow.bringToFront()
                 selectedWindow.warpMouseToCenterIfNeeded()
                 if selectedWindow.isWindowlessApp, Defaults[.openNewWindowForWindowlessApps] {
                     WindowUtil.activateAndOpenNewWindow(app: selectedWindow.app)
                 }
-                self.previewCoordinator.hideWindow()
             } else {
                 self.previewCoordinator.selectAndBringToFrontCurrentWindow()
             }

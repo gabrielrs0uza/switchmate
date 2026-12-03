@@ -100,11 +100,6 @@ typealias SLPSSetFrontProcessWithOptionsType = @convention(c) (
     UInt32
 ) -> CGError
 
-typealias SLPSPostEventRecordToType = @convention(c) (
-    UnsafeMutableRawPointer,
-    UnsafeMutablePointer<UInt8>
-) -> CGError
-
 typealias SLSWindowIsOrderedInType = @convention(c) (
     CGSConnectionID,
     CGWindowID,
@@ -122,7 +117,6 @@ typealias SLSCopyWindowsWithOptionsAndTagsType = @convention(c) (
 
 private var skyLightHandle: UnsafeMutableRawPointer?
 private var setFrontProcessPtr: SLPSSetFrontProcessWithOptionsType?
-private var postEventRecordPtr: SLPSPostEventRecordToType?
 private var windowIsOrderedInPtr: SLSWindowIsOrderedInType?
 private var copyWindowsWithOptionsAndTagsPtr: SLSCopyWindowsWithOptionsAndTagsType?
 
@@ -141,10 +135,6 @@ private func loadSkyLightFunctions() {
         setFrontProcessPtr = unsafeBitCast(symbol, to: SLPSSetFrontProcessWithOptionsType.self)
     }
 
-    if let symbol = dlsym(handle, "SLPSPostEventRecordTo") {
-        postEventRecordPtr = unsafeBitCast(symbol, to: SLPSPostEventRecordToType.self)
-    }
-
     if let symbol = dlsym(handle, "SLSWindowIsOrderedIn") {
         windowIsOrderedInPtr = unsafeBitCast(symbol, to: SLSWindowIsOrderedInType.self)
     }
@@ -158,12 +148,6 @@ func _SLPSSetFrontProcessWithOptions(_ psn: UnsafeMutablePointer<ProcessSerialNu
     loadSkyLightFunctions()
     guard let fn = setFrontProcessPtr else { return CGError(rawValue: -1)! }
     return fn(psn, wid, mode)
-}
-
-func SLPSPostEventRecordTo(_ psn: UnsafeMutablePointer<ProcessSerialNumber>, _ bytes: UnsafeMutablePointer<UInt8>) -> CGError {
-    loadSkyLightFunctions()
-    guard let fn = postEventRecordPtr else { return CGError(rawValue: -1)! }
-    return fn(psn, bytes)
 }
 
 func SLSWindowIsOrderedIn(_ wid: CGWindowID) -> Bool? {

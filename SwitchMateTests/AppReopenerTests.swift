@@ -163,3 +163,51 @@ struct SearchLaunchOfRunningAppTests {
         #expect(InstalledAppIndex.runningInstance(of: elsewhere, in: []) == nil)
     }
 }
+
+struct WindowActivationStrategyTests {
+    @Test func inactiveSingleWindowOnActiveSpaceUsesStandardAppActivation() {
+        #expect(WindowActivationStrategy.resolve(
+            wasOwnerActive: false,
+            isOwnerSameAsApp: true,
+            cachedWindowCount: 1,
+            isOnActiveSpace: true
+        ) == .standardAppActivation)
+
+        #expect(WindowActivationStrategy.resolve(
+            wasOwnerActive: false,
+            isOwnerSameAsApp: true,
+            cachedWindowCount: 0,
+            isOnActiveSpace: true
+        ) == .standardAppActivation)
+    }
+
+    @Test func multiWindowActiveAppOrCrossSpaceUsesTargetedWindowActivation() {
+        #expect(WindowActivationStrategy.resolve(
+            wasOwnerActive: false,
+            isOwnerSameAsApp: true,
+            cachedWindowCount: 2,
+            isOnActiveSpace: true
+        ) == .targetedWindowActivation)
+
+        #expect(WindowActivationStrategy.resolve(
+            wasOwnerActive: true,
+            isOwnerSameAsApp: true,
+            cachedWindowCount: 1,
+            isOnActiveSpace: true
+        ) == .targetedWindowActivation)
+
+        #expect(WindowActivationStrategy.resolve(
+            wasOwnerActive: false,
+            isOwnerSameAsApp: true,
+            cachedWindowCount: 1,
+            isOnActiveSpace: false
+        ) == .targetedWindowActivation)
+
+        #expect(WindowActivationStrategy.resolve(
+            wasOwnerActive: false,
+            isOwnerSameAsApp: false,
+            cachedWindowCount: 1,
+            isOnActiveSpace: true
+        ) == .targetedWindowActivation)
+    }
+}
