@@ -31,14 +31,16 @@ private struct Rig {
         horizontal: Bool = false,
         sensitivity: CGFloat = 1,
         opensSwitcher: Bool = true,
-        dismissesSwitcher: Bool = true
+        dismissesSwitcher: Bool = true,
+        escalatesToMissionControl: Bool = false
     ) {
         configuration = TrackpadSwipeConfiguration(
             fingers: fingers,
             horizontal: horizontal,
             sensitivity: sensitivity,
             opensSwitcher: opensSwitcher,
-            dismissesSwitcher: dismissesSwitcher
+            dismissesSwitcher: dismissesSwitcher,
+            escalatesToMissionControl: escalatesToMissionControl
         )
     }
 
@@ -330,17 +332,88 @@ struct TrackpadSwipeSessionTests {
         #expect(rig.detector.eventToken == nil)
     }
 
-    @Test func aContactOnAnOpenSwitcherStepsButNeverReleases() {
+    @Test func aContactOnAnOpenSwitcherReleasesOnlyIfItStepped() {
+        var stepped = Rig(horizontal: false)
+        let steppedToken = stepped.openElsewhere()
+
+        #expect(stepped.send(fingers(3, x: 0.3)) == [])
+        #expect(stepped.detector.isSwitching)
+        #expect(stepped.send(fingers(3, x: 0.36)) == [.cycleForward])
+        #expect(stepped.detector.eventToken == steppedToken)
+        #expect(stepped.detector.eventDidCycle)
+
+        #expect(stepped.send([]) == [.release])
+        #expect(stepped.detector.eventToken == steppedToken)
+        #expect(stepped.detector.eventDidCycle)
+        #expect(!stepped.detector.isSwitching)
+
+        var untouched = Rig(horizontal: false)
+        untouched.openElsewhere()
+
+        #expect(untouched.send(fingers(3, x: 0.3)) == [])
+        #expect(untouched.detector.isSwitching)
+        #expect(untouched.send([]) == [])
+        #expect(untouched.detector.eventToken == nil)
+        #expect(!untouched.detector.eventDidCycle)
+        #expect(!untouched.detector.isSwitching)
+    }
+
+    @Test func openingContactTracksWhetherItCycledBeforeRelease() {
+        var quickFlick = Rig(horizontal: false)
+        let quickToken = quickFlick.openBySwipe()
+
+        #expect(quickFlick.send([]) == [.release])
+        #expect(quickFlick.detector.eventToken == quickToken)
+        #expect(!quickFlick.detector.eventDidCycle)
+
+        var openAndSlide = Rig(horizontal: false)
+        let slideToken = openAndSlide.openBySwipe()
+
+        #expect(openAndSlide.send(fingers(3, x: 0.27, y: 0.55)) == [.cycleForward])
+        #expect(openAndSlide.detector.eventDidCycle)
+        #expect(openAndSlide.send(fingers(3, x: 0.195, y: 0.55)) == [.cycleBackward])
+        #expect(openAndSlide.send([]) == [.release])
+        #expect(openAndSlide.detector.eventToken == slideToken)
+        #expect(openAndSlide.detector.eventDidCycle)
+    }
+
+    @Test func freshContactSlideThenSwipeDownDismissesAndDoesNotReleaseOnLift() {
         var rig = Rig(horizontal: false)
         let token = rig.openElsewhere()
 
-        #expect(rig.send(fingers(3, x: 0.3)) == [])
-        #expect(rig.detector.isSwitching)
-        #expect(rig.send(fingers(3, x: 0.36)) == [.cycleForward])
-        #expect(rig.detector.eventToken == token)
+        #expect(rig.send(fingers(3, x: 0.3, y: 0.6)) == [])
+        #expect(rig.send(fingers(3, x: 0.36, y: 0.6), after: 0.03) == [.cycleForward])
+        #expect(rig.detector.eventDidCycle)
 
+        #expect(rig.send(fingers(3, x: 0.36, y: 0.48), after: 0.05) == [.dismiss])
+        #expect(rig.detector.eventToken == token)
+        #expect(!rig.detector.eventDidCycle)
+
+        // Lifting after dismiss must stay silent (never emit `.release`).
         #expect(rig.send([]) == [])
-        #expect(!rig.detector.isSwitching)
+        #expect(rig.detector.eventToken == nil)
+        #expect(!rig.detector.eventDidCycle)
+    }
+
+    @Test func freshContactMidSlideUpwardDriftDoesNotEscalateWhileCleanSwipeUpEscalates() {
+        var sliding = Rig(horizontal: false, escalatesToMissionControl: true)
+        let token = sliding.openElsewhere()
+
+        #expect(sliding.send(fingers(3, x: 0.3, y: 0.3)) == [])
+        #expect(sliding.send(fingers(3, x: 0.36, y: 0.3), after: 0.03) == [.cycleForward])
+        #expect(sliding.send(fingers(3, x: 0.36, y: 0.45), after: 0.04) == [])
+        #expect(sliding.send([]) == [.release])
+        #expect(sliding.detector.eventToken == token)
+        #expect(sliding.detector.eventDidCycle)
+
+        var cleanEscalate = Rig(horizontal: false, escalatesToMissionControl: true)
+        let escalateToken = cleanEscalate.openElsewhere()
+
+        #expect(cleanEscalate.send(fingers(3, x: 0.3, y: 0.3)) == [])
+        #expect(cleanEscalate.send(fingers(3, x: 0.3, y: 0.42), after: 0.05) == [.escalateToMissionControl])
+        #expect(cleanEscalate.detector.eventToken == escalateToken)
+        #expect(!cleanEscalate.detector.eventDidCycle)
+        #expect(cleanEscalate.send([]) == [])
     }
 
     @Test func aContactCanAttachWhileTheSwitcherIsStillOpening() {
@@ -579,7 +652,9 @@ struct TrackpadSwipeDismissTests {
         #expect(rig.send(fingers(3)) == [])
         #expect(rig.send(fingers(3, x: 0.26)) == [.cycleForward])
         #expect(rig.send(fingers(3, x: 0.2)) == [.cycleBackward])
-        #expect(rig.send([]) == [])
+        #expect(rig.send([]) == [.release])
+        #expect(rig.detector.eventToken == token)
+        #expect(rig.detector.eventDidCycle)
 
         // The switcher is set to stay open, so the session is still current.
         #expect(rig.send(fingers(3, y: 0.6), after: 0.3) == [])

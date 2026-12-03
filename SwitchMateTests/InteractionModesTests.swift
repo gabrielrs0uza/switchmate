@@ -264,8 +264,9 @@ struct InteractionModesTests {
         let liftCaption = TrackpadMouseSettingsView.chooseCardCaption(staysOpen: false)
         let stayOpenCaption = TrackpadMouseSettingsView.chooseCardCaption(staysOpen: true)
         #expect(liftCaption.localizedCaseInsensitiveContains("lift to switch"))
-        #expect(stayOpenCaption.localizedCaseInsensitiveContains("stays up"))
-        #expect(stayOpenCaption.localizedCaseInsensitiveContains("swipe down"))
+        #expect(stayOpenCaption.localizedCaseInsensitiveContains("stay open"))
+        #expect(stayOpenCaption.localizedCaseInsensitiveContains("slide"))
+        #expect(stayOpenCaption.localizedCaseInsensitiveContains("lift to switch"))
     }
 
     @Test func suggestedToggleShortcutDefaultsToControlOptionTabAndAvoidsMainClash() {

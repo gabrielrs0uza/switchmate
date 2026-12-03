@@ -147,6 +147,126 @@ struct TrackpadSwipeRouterTests {
         #expect(result == ignored)
     }
 
+    // MARK: Smart Slide-to-Select in Stay Open Mode
+
+    @Test func stayOpenFlickUpAndLiftWithoutSlideStaysOpen() {
+        let result = route(.release, token: session) {
+            $0.currentSession = session
+            $0.ownedSession = session
+            $0.staysOpenOnRelease = true
+            $0.didCycleInContact = false
+        }
+        #expect(result == ignoredAndDisowned)
+    }
+
+    @Test func stayOpenSwipeUpAndSlideThenLiftSelectsCurrentWindow() {
+        let result = route(.release, token: session) {
+            $0.currentSession = session
+            $0.ownedSession = session
+            $0.staysOpenOnRelease = true
+            $0.didCycleInContact = true
+        }
+        #expect(result == TrackpadSwipeRoute(action: .selectCurrentWindow, clearsOwnership: true))
+
+        // Even with Search focused (e.g. sliding across filtered results), lifting selects.
+        let withSearchFocused = route(.release, token: session) {
+            $0.currentSession = session
+            $0.ownedSession = session
+            $0.staysOpenOnRelease = true
+            $0.isSearchFocused = true
+            $0.didCycleInContact = true
+        }
+        #expect(withSearchFocused == TrackpadSwipeRoute(action: .selectCurrentWindow, clearsOwnership: true))
+    }
+
+    @Test func alreadyOpenSwitcherFreshSlideThenLiftSelectsCurrentWindow() {
+        // Opened via keyboard, mouse, or previous stay-open flick (`ownedSession == nil`).
+        let result = route(.release, token: session) {
+            $0.currentSession = session
+            $0.ownedSession = nil
+            $0.staysOpenOnRelease = true
+            $0.didCycleInContact = true
+        }
+        #expect(result == TrackpadSwipeRoute(action: .selectCurrentWindow, clearsOwnership: true))
+
+        // Also selects when Search has focus on an already-open switcher.
+        let withSearchFocused = route(.release, token: session) {
+            $0.currentSession = session
+            $0.ownedSession = nil
+            $0.staysOpenOnRelease = true
+            $0.isSearchFocused = true
+            $0.didCycleInContact = true
+        }
+        #expect(withSearchFocused == TrackpadSwipeRoute(action: .selectCurrentWindow, clearsOwnership: true))
+    }
+
+    @Test func alreadyOpenSwitcherFreshTouchAndLiftWithoutSlidingStaysOpen() {
+        let result = route(.release, token: session) {
+            $0.currentSession = session
+            $0.ownedSession = nil
+            $0.staysOpenOnRelease = true
+            $0.didCycleInContact = false
+        }
+        #expect(result == ignored)
+    }
+
+    @Test func stayOpenSwipeUpAndSlideThenSwipeDownDismissesAndSubsequentLiftIsIgnored() {
+        let dismissResult = route(.dismiss, token: session) {
+            $0.currentSession = session
+            $0.ownedSession = session
+            $0.staysOpenOnRelease = true
+            $0.didCycleInContact = true
+        }
+        #expect(dismissResult == dismissed)
+
+        // Once dismissed, the session is closed; any late release selects nothing.
+        let lateRelease = route(.release, token: session) {
+            $0.currentSession = nil
+            $0.ownedSession = nil
+            $0.staysOpenOnRelease = true
+            $0.didCycleInContact = true
+        }
+        #expect(lateRelease == ignored)
+    }
+
+    @Test func staleDidCycleReleaseNeverAffectsANewerSessionOrOwner() {
+        let stale = route(.release, token: olderSession) {
+            $0.currentSession = session
+            $0.ownedSession = session
+            $0.staysOpenOnRelease = true
+            $0.didCycleInContact = true
+        }
+        #expect(stale == ignored)
+
+        let ownedStale = route(.release, token: olderSession) {
+            $0.currentSession = session
+            $0.ownedSession = olderSession
+            $0.staysOpenOnRelease = true
+            $0.didCycleInContact = true
+        }
+        #expect(ownedStale == ignoredAndDisowned)
+    }
+
+    @Test func alreadyOpenSwitcherFreshSwipeUpEscalatesToMissionControl() {
+        let result = route(.escalateToMissionControl, token: session) {
+            $0.currentSession = session
+            $0.ownedSession = nil
+            $0.staysOpenOnRelease = true
+            $0.isSwipeEscalateEnabled = true
+        }
+        #expect(result == TrackpadSwipeRoute(action: .openMissionControl, clearsOwnership: true))
+    }
+
+    @Test func classicModeFlickUpAndLiftWithoutSlideStillSelects() {
+        let result = route(.release, token: session) {
+            $0.currentSession = session
+            $0.ownedSession = session
+            $0.staysOpenOnRelease = false
+            $0.didCycleInContact = false
+        }
+        #expect(result == TrackpadSwipeRoute(action: .selectCurrentWindow, clearsOwnership: true))
+    }
+
     // MARK: Dismiss
 
     private let dismissed = TrackpadSwipeRoute(action: .dismissWithoutSelecting, clearsOwnership: true)

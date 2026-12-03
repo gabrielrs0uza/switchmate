@@ -11,7 +11,7 @@ enum TrackpadSwipeEvent: Equatable {
     case open
     case cycleForward
     case cycleBackward
-    /// The contact that opened the switcher lifted.
+    /// The contact that opened the switcher (or stepped through its windows) lifted.
     case release
     /// The gesture source was torn down while it owned a session.
     case cancel
@@ -83,6 +83,8 @@ struct TrackpadSwipeDetector {
         let ownsSession: Bool
         var baseCount: Int
         var sawExtraFinger = false
+        /// Whether this contact has emitted at least one horizontal cycle step.
+        var didCycle = false
     }
 
     private enum Contact {
@@ -124,6 +126,8 @@ struct TrackpadSwipeDetector {
 
     /// Session the events returned by the last `handle` call apply to. Nil for `.open`.
     private(set) var eventToken: UUID?
+    /// Whether the contact that produced the last `handle` result actively stepped through windows.
+    private(set) var eventDidCycle = false
 
     /// True while a contact is driving a switcher session.
     var isSwitching: Bool {
@@ -138,6 +142,7 @@ struct TrackpadSwipeDetector {
         configuration: TrackpadSwipeConfiguration
     ) -> [TrackpadSwipeEvent] {
         eventToken = nil
+        eventDidCycle = false
 
         switch contact {
         case .spent:
@@ -169,6 +174,7 @@ struct TrackpadSwipeDetector {
         contact = .idle
         clearTracking()
         eventToken = nil
+        eventDidCycle = false
         return ownedSession
     }
 
@@ -292,16 +298,20 @@ struct TrackpadSwipeDetector {
         let canDismiss = configuration.dismissesSwitcher
             && engagement.baseCount == Self.dismissFingers
             && !engagement.sawExtraFinger
-        // Strictly gated on `!engagement.ownsSession` so the opening swipe-up can never accidentally escalate.
+        // Strictly gated on `!engagement.ownsSession` and `!engagement.didCycle` so neither the
+        // opening swipe-up nor upward drift mid-slide can accidentally escalate to Mission Control.
         let canEscalate = configuration.escalatesToMissionControl
             && !engagement.ownsSession
+            && !engagement.didCycle
             && engagement.baseCount == Self.escalateFingers
             && !engagement.sawExtraFinger
 
         if count < engagement.baseCount {
             endContact(remainingTouches: count)
-            eventToken = engagement.ownsSession ? token : nil
-            return engagement.ownsSession ? [.release] : []
+            let shouldRelease = engagement.ownsSession || engagement.didCycle
+            eventToken = shouldRelease ? token : nil
+            eventDidCycle = shouldRelease && engagement.didCycle
+            return shouldRelease ? [.release] : []
         }
 
         if count > engagement.baseCount {
@@ -366,7 +376,12 @@ struct TrackpadSwipeDetector {
             navAccumX += step
             events.append(.cycleBackward)
         }
-        if !events.isEmpty { eventToken = token }
+        if !events.isEmpty {
+            engagement.didCycle = true
+            contact = .engaged(engagement)
+            eventToken = token
+            eventDidCycle = true
+        }
         return events
     }
 
@@ -549,12 +564,12 @@ final class TrackpadSwipeTrigger {
     private var retryWorkItem: DispatchWorkItem?
     private var detector = TrackpadSwipeDetector()
     private let sessionPhase: () -> TrackpadSwipeSessionPhase
-    private let onSwipe: (TrackpadSwipeEvent, UUID?) -> UUID?
+    private let onSwipe: (TrackpadSwipeEvent, UUID?, Bool) -> UUID?
 
     /// Both closures are called on the main thread.
     init(
         sessionPhase: @escaping () -> TrackpadSwipeSessionPhase,
-        onSwipe: @escaping (TrackpadSwipeEvent, UUID?) -> UUID?
+        onSwipe: @escaping (TrackpadSwipeEvent, UUID?, Bool) -> UUID?
     ) {
         self.sessionPhase = sessionPhase
         self.onSwipe = onSwipe
@@ -574,7 +589,7 @@ final class TrackpadSwipeTrigger {
         BackgroundScrollSuppressor.shared.setMultiFingerTouch(false)
         removeEventTap()
         if detector.reset() {
-            _ = onSwipe(.cancel, nil)
+            _ = onSwipe(.cancel, nil, false)
         }
     }
 
@@ -584,7 +599,7 @@ final class TrackpadSwipeTrigger {
         if let passthrough = reEnableIfNeeded(tap: trigger.eventTap, type: type, event: event) {
             BackgroundScrollSuppressor.shared.setMultiFingerTouch(false)
             if trigger.detector.reset() {
-                _ = trigger.onSwipe(.cancel, nil)
+                _ = trigger.onSwipe(.cancel, nil, false)
             }
             return passthrough
         }
@@ -646,7 +661,7 @@ final class TrackpadSwipeTrigger {
         if touches.contains(where: { $0.phase == .cancelled }) {
             BackgroundScrollSuppressor.shared.setMultiFingerTouch(false)
             if detector.reset() {
-                _ = onSwipe(.cancel, nil)
+                _ = onSwipe(.cancel, nil, false)
             }
             return
         }
@@ -667,8 +682,9 @@ final class TrackpadSwipeTrigger {
         )
         let events = detector.handle(swipeTouches, at: nsEvent.timestamp, phase: sessionPhase(), configuration: configuration)
         let token = detector.eventToken
+        let didCycle = detector.eventDidCycle
         for event in events {
-            let openedToken = onSwipe(event, token)
+            let openedToken = onSwipe(event, token, didCycle)
             if event == .open {
                 detector.bindOpenedSession(openedToken)
             }

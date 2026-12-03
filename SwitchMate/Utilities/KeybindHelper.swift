@@ -757,10 +757,10 @@ class KeybindHelper {
                         self.windowSwitchingCoordinator.sessionPhase(previewCoordinator: self.previewCoordinator)
                     }
                 },
-                onSwipe: { [weak self] event, token in
+                onSwipe: { [weak self] event, token, didCycle in
                     guard let self else { return nil }
                     return MainActor.assumeIsolated {
-                        self.handleTrackpadSwipe(event, token: token)
+                        self.handleTrackpadSwipe(event, token: token, didCycleInContact: didCycle)
                     }
                 }
             )
@@ -1178,7 +1178,7 @@ class KeybindHelper {
     /// driving; `TrackpadSwipeRouter` holds the rules and ignores anything stale.
     @discardableResult
     @MainActor
-    private func handleTrackpadSwipe(_ event: TrackpadSwipeEvent, token: UUID?) -> UUID? {
+    private func handleTrackpadSwipe(_ event: TrackpadSwipeEvent, token: UUID?, didCycleInContact: Bool = false) -> UUID? {
         let coordinator = windowSwitchingCoordinator
         let state = TrackpadSwipeRoutingState(
             isSwitcherEnabled: Defaults[.enableWindowSwitcher],
@@ -1189,7 +1189,8 @@ class KeybindHelper {
             currentSession: coordinator.sessionPhase(previewCoordinator: previewCoordinator).token,
             ownedSession: trackpadOwnedSessionToken,
             staysOpenOnRelease: Defaults[.trackpadSwipeStaysOpen] || coordinator.sessionPersistence == .stayOpen,
-            isSearchFocused: previewCoordinator.isSearchWindowFocused
+            isSearchFocused: previewCoordinator.isSearchWindowFocused,
+            didCycleInContact: didCycleInContact
         )
         let route = TrackpadSwipeRouter.route(event, token: token, state: state)
         if route.clearsOwnership { trackpadOwnedSessionToken = nil }
@@ -1214,6 +1215,8 @@ class KeybindHelper {
             coordinator.step(backward: backward, previewCoordinator: previewCoordinator)
             return nil
         case .selectCurrentWindow:
+            preventSwitcherHideOnRelease = false
+            stickySessionToken = nil
             selectOnSwitcherRelease()
             return nil
         case .dismissWithoutSelecting:

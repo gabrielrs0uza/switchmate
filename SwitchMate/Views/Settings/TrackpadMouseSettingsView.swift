@@ -121,13 +121,13 @@ struct TrackpadMouseSettingsView: View {
 
     static func chooseCardCaption(staysOpen: Bool) -> String {
         staysOpen
-            ? String(localized: "Lift your fingers — SwitchMate stays up so you can click, hover, or type to search. Swipe down to close.", comment: "Trackpad Choose card caption when staying open")
+            ? String(localized: "Lift right away to stay open, or slide to a window and lift to switch.", comment: "Trackpad Choose card caption when staying open")
             : String(localized: "Keep your fingers down and slide left or right to pick a window, then lift to switch.", comment: "Trackpad Choose card caption when lifting switches")
     }
 
     private static func liftBehaviorDescription(staysOpen: Bool) -> String {
         staysOpen
-            ? String(localized: "Lifting your fingers keeps SwitchMate open with Search. Independent from your keyboard shortcut.", comment: "Trackpad lift behavior description")
+            ? String(localized: "Lifting right away keeps SwitchMate open with Search; sliding to a window and lifting switches to it. Independent from your keyboard shortcut.", comment: "Trackpad lift behavior description")
             : String(localized: "Lifting your fingers switches straight to the highlighted window. Independent from your keyboard shortcut.", comment: "Trackpad lift behavior description")
     }
 

@@ -30,6 +30,8 @@ struct TrackpadSwipeRoutingState: Equatable {
     /// The switcher is set to stay open until a window is picked explicitly.
     var staysOpenOnRelease = false
     var isSearchFocused = false
+    /// Whether the trackpad contact being released actively stepped through cards.
+    var didCycleInContact = false
 }
 
 struct TrackpadSwipeRoute: Equatable {
@@ -62,8 +64,17 @@ enum TrackpadSwipeRouter {
             return TrackpadSwipeRoute(action: .step(backward: event == .cycleBackward))
 
         case .release:
-            // Only the contact that opened the session selects on lift.
-            guard token != nil, token == state.ownedSession else { return TrackpadSwipeRoute(action: .ignore) }
+            let ownsThisToken = token != nil && token == state.ownedSession
+            if state.didCycleInContact {
+                // Sliding across cards and lifting always selects the highlighted window — even in
+                // Stay Open mode, with Search focused, or from a fresh contact on an open switcher.
+                guard drivesCurrentSession, state.isSwitcherEnabled else {
+                    return TrackpadSwipeRoute(action: .ignore, clearsOwnership: ownsThisToken)
+                }
+                return TrackpadSwipeRoute(action: .selectCurrentWindow, clearsOwnership: true)
+            }
+            // Without horizontal stepping, only the contact that opened the session selects on lift.
+            guard ownsThisToken else { return TrackpadSwipeRoute(action: .ignore) }
             guard drivesCurrentSession, !state.staysOpenOnRelease, !state.isSearchFocused
             else { return TrackpadSwipeRoute(action: .ignore, clearsOwnership: true) }
             return TrackpadSwipeRoute(action: .selectCurrentWindow, clearsOwnership: true)
