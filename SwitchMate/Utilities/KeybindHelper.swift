@@ -166,14 +166,16 @@ private class WindowSwitchingCoordinator {
     func openSession(
         previewCoordinator: SharedPreviewWindowCoordinator,
         mode: SwitcherInvocationMode = .allWindows,
-        persistence: SwitcherSessionPersistence = .stayOpen
+        persistence: SwitcherSessionPersistence = .stayOpen,
+        preferSecondWindow: Bool = Defaults[.useClassicWindowOrdering]
     ) -> UUID? {
         guard let sessionId = claimSession(previewCoordinator: previewCoordinator, persistence: persistence) else { return nil }
         openingTask = Task { @MainActor [weak self] in
             await self?.initializeWindowSwitching(
                 previewCoordinator: previewCoordinator,
                 mode: mode,
-                sessionId: sessionId
+                sessionId: sessionId,
+                preferSecondWindow: preferSecondWindow
             )
         }
         return sessionId
@@ -234,7 +236,8 @@ private class WindowSwitchingCoordinator {
     private func initializeWindowSwitching(
         previewCoordinator: SharedPreviewWindowCoordinator,
         mode: SwitcherInvocationMode,
-        sessionId: UUID
+        sessionId: UUID,
+        preferSecondWindow: Bool = Defaults[.useClassicWindowOrdering]
     ) async {
         defer {
             if openingSessionId == sessionId { openingSessionId = nil }
@@ -271,7 +274,8 @@ private class WindowSwitchingCoordinator {
             with: windows,
             bestGuessMonitor: targetScreen,
             initialSpaceFilter: filterBySpace ? .currentSpace : .allSpaces,
-            currentMonitorOnly: targetDisplayOnly
+            currentMonitorOnly: targetDisplayOnly,
+            preferSecondWindow: preferSecondWindow
         )
 
         let emptyDecision = SwitcherEmptyDesktopDecision.resolve(
@@ -1204,7 +1208,8 @@ class KeybindHelper {
             )
             guard let sessionToken = coordinator.openSession(
                 previewCoordinator: previewCoordinator,
-                persistence: persistence
+                persistence: persistence,
+                preferSecondWindow: Defaults[.useClassicWindowOrdering] && persistence != .stayOpen
             ) else { return nil }
             trackpadOwnedSessionToken = sessionToken
             stickySessionToken = persistence == .stayOpen ? sessionToken : nil

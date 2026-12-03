@@ -962,6 +962,33 @@ class PreviewStateCoordinator: ObservableObject {
 
     // MARK: - Window Switcher Initialization
 
+    /// Picks the initial highlighted window index when the switcher opens.
+    ///
+    /// "Start on the second window" (`preferSecondWindow`) only skips index 0 when index 0 is
+    /// actually a visible window of the frontmost app (e.g. classic `⌥ + Tab` on the same monitor).
+    /// When the switcher opens on another monitor or filtered view whose first card is *not* the
+    /// currently focused app — or during a Stay-Open trackpad swipe where sliding starts cleanly
+    /// from the leftmost card — selection begins at index 0.
+    static func initialSelectionIndex(
+        visibleIndices: [Int],
+        firstWindowPID: pid_t?,
+        firstWindowIsActiveCandidate: Bool,
+        preferSecondWindow: Bool,
+        frontmostAppPID: pid_t?
+    ) -> Int {
+        guard let first = visibleIndices.first else { return -1 }
+        guard preferSecondWindow,
+              visibleIndices.count >= 2,
+              firstWindowIsActiveCandidate,
+              let firstWindowPID,
+              let frontmostAppPID,
+              firstWindowPID == frontmostAppPID
+        else {
+            return first
+        }
+        return visibleIndices[1]
+    }
+
     /// Initialize for a new switcher session
     @MainActor
     func initializeForWindowSwitcher(
@@ -969,7 +996,9 @@ class PreviewStateCoordinator: ObservableObject {
         bestGuessMonitor: NSScreen,
         initialSpaceFilter: SwitcherSpaceFilter = .allSpaces,
         currentMonitorOnly: Bool = false,
-        explicitDisplayIdentifiers: Set<String>? = nil
+        explicitDisplayIdentifiers: Set<String>? = nil,
+        preferSecondWindow: Bool = Defaults[.useClassicWindowOrdering],
+        frontmostAppPID: pid_t? = NSWorkspace.shared.frontmostApplication?.processIdentifier
     ) {
         spaceFilter = initialSpaceFilter
         searchQuery = ""
@@ -983,15 +1012,16 @@ class PreviewStateCoordinator: ObservableObject {
         )
 
         let visible = filteredWindowIndices()
-        if !visible.isEmpty {
-            if Defaults[.useClassicWindowOrdering], visible.count >= 2 {
-                currIndex = visible[1]
-            } else {
-                currIndex = visible[0]
-            }
-        } else {
-            currIndex = -1
+        let firstWindow = visible.first.flatMap { index in
+            index >= 0 && index < windows.count ? windows[index] : nil
         }
+        currIndex = Self.initialSelectionIndex(
+            visibleIndices: visible,
+            firstWindowPID: firstWindow?.app.processIdentifier,
+            firstWindowIsActiveCandidate: firstWindow.map { !$0.isMinimized && !$0.isHidden && !$0.isWindowlessApp } ?? false,
+            preferSecondWindow: preferSecondWindow,
+            frontmostAppPID: frontmostAppPID
+        )
     }
 
     /// Get the currently selected window

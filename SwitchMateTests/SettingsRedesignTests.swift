@@ -311,10 +311,9 @@ struct SettingsHitAreaTests {
         let root = try #require(window.contentView)
         var elements: [Element] = []
         Self.collect(root, inPinnedHeader: true, into: &elements)
-        let scrollArea = try #require(
-            root.subviews.first { $0.accessibilityRole() == .scrollArea }
-                ?? root.subviews.flatMap(\.subviews).first { $0.accessibilityRole() == .scrollArea }
-        )
+        let directScrollArea = root.subviews.first { $0.accessibilityRole() == .scrollArea }
+        let nestedScrollArea = root.subviews.flatMap(\.subviews).first { $0.accessibilityRole() == .scrollArea }
+        let scrollArea = try #require(directScrollArea ?? nestedScrollArea)
         let formTop = scrollArea.accessibilityFrame().maxY
         return (window, elements, formTop)
     }

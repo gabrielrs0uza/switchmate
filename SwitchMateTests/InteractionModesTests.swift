@@ -323,4 +323,49 @@ struct InteractionModesTests {
             "Interaction Style (\(chipsSize.height)pt) + Layout (\(layoutSize.height)pt) should remain visible without scrolling at 900x600"
         )
     }
+
+    // MARK: - Smart initial selection index
+
+    @Test func initialSelectionStartsOnSecondOnlyWhenFirstIsActiveApp() {
+        // Same monitor Option+Tab: first card IS the frontmost app -> highlight second card.
+        let sameMonitor = PreviewStateCoordinator.initialSelectionIndex(
+            visibleIndices: [0, 1, 2],
+            firstWindowPID: 42,
+            firstWindowIsActiveCandidate: true,
+            preferSecondWindow: true,
+            frontmostAppPID: 42
+        )
+        #expect(sameMonitor == 1)
+
+        // Second monitor (e.g. T3 Code active on Display 1, Display 2 shows Spotify/Slack/WhatsApp):
+        // first card is NOT the frontmost app -> do NOT skip Spotify!
+        let otherMonitor = PreviewStateCoordinator.initialSelectionIndex(
+            visibleIndices: [0, 1, 2],
+            firstWindowPID: 99,
+            firstWindowIsActiveCandidate: true,
+            preferSecondWindow: true,
+            frontmostAppPID: 42
+        )
+        #expect(otherMonitor == 0)
+
+        // Stay-Open trackpad swipe (preferSecondWindow = false) -> starts cleanly at first card.
+        let stayOpenTrackpad = PreviewStateCoordinator.initialSelectionIndex(
+            visibleIndices: [0, 1, 2],
+            firstWindowPID: 42,
+            firstWindowIsActiveCandidate: true,
+            preferSecondWindow: false,
+            frontmostAppPID: 42
+        )
+        #expect(stayOpenTrackpad == 0)
+
+        // Minimized/windowless first card is not an active window -> starts at first card.
+        let inactiveFirst = PreviewStateCoordinator.initialSelectionIndex(
+            visibleIndices: [0, 1, 2],
+            firstWindowPID: 42,
+            firstWindowIsActiveCandidate: false,
+            preferSecondWindow: true,
+            frontmostAppPID: 42
+        )
+        #expect(inactiveFirst == 0)
+    }
 }
